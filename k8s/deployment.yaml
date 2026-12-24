@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: network-latency-mlops-api
+  labels:
+    app: network-latency-mlops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: network-latency-mlops
+  template:
+    metadata:
+      labels:
+        app: network-latency-mlops
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+        - name: mlops-inference-api
+          image: ghcr.io/rex-og-kush/network-latency-mlops-pipeline:latest
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: network-latency-mlops-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: network-latency-mlops
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
