@@ -1,0 +1,23 @@
+apiVersion: https://coreos.com
+kind: PrometheusRule
+metadata:
+  name: mlops-inference-slo-alerts
+spec:
+  groups:
+    - name: network-mlops-slo
+      rules:
+        - alert: HighInferenceLatency
+          expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 0.15
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p95 ML inference latency exceeded 150ms SLO"
+            description: "Inference pods are experiencing elevated latency; verify HPA scaling and node network saturation."
+        - alert: InferencePodCrashLooping
+          expr: rate(kube_pod_container_status_restarts_total{container="mlops-inference-api"}[10m]) > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "MLOps inference container restarting unexpectedly"
